@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#FFF4E6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ポップフォーカス">
+<title>ポップフォーカス</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FFF4E6; --ink:#2B2250; --sub:#7A6F9B; --card:#FFFFFF; --shadow:0 8px 0 rgba(43,34,80,.10), 0 14px 30px rgba(43,34,80,.10);
+  --pink:#FF4F8B; --yellow:#FFC93C; --mint:#2ED99A; --blue:#3BA3FF; --purple:#9B5CFF; --orange:#FF7A3D; --cyan:#00C9D6; --red:#FF5252;
+  --face:#FFFFFF; --overlay:rgba(255,244,230,.78);
+  --digit:'Fredoka','M PLUS Rounded 1c',system-ui,sans-serif;
+  --jp:'M PLUS Rounded 1c','Hiragino Maru Gothic ProN',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#1C1640; --ink:#FFFFFF; --sub:#B9B0E6; --card:#2A2260; --face:#2F2768;
+    --shadow:0 8px 0 rgba(0,0,0,.25), 0 14px 30px rgba(0,0,0,.25); --overlay:rgba(28,22,64,.82); }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--jp);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+
+/* ---------- pager ---------- */
+#pager{position:fixed;inset:0;z-index:1;display:flex;overflow-x:auto;overflow-y:hidden;
+  scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#pager::-webkit-scrollbar{display:none}
+.page{flex:0 0 100vw;width:100vw;height:100vh;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;
+  display:flex;align-items:center;justify-content:center;gap:5vw;
+  padding:calc(52px + env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) calc(44px + env(safe-area-inset-bottom)) max(5vw,env(safe-area-inset-left))}
+@media (orientation:portrait){ .page{flex-direction:column;gap:4vh} }
+
+.card{background:var(--card);border-radius:28px;box-shadow:var(--shadow)}
+
+/* ---------- page 1: analog ---------- */
+#analog{width:min(74dvh,46vw);height:min(74dvh,46vw);filter:drop-shadow(0 10px 0 rgba(43,34,80,.12))}
+@media (orientation:portrait){ #analog{width:min(80vw,46dvh);height:min(80vw,46dvh)} }
+#analog .num{font-family:var(--digit);font-weight:700;font-size:17px;text-anchor:middle;dominant-baseline:central}
+#analog .eyes{transform-origin:0 34px;animation:blink 6s infinite}
+@keyframes blink{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.1)}}
+.cal{padding:18px 20px 16px;width:min(36vw,330px)}
+@media (orientation:portrait){ .cal{width:min(86vw,360px)} }
+.cal-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+.cal-date{font-weight:800;font-size:clamp(18px,3.2vw,28px)}
+.cal-year{font-family:var(--digit);color:var(--sub);font-weight:600;font-size:14px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-family:var(--digit);font-weight:600}
+.cal-grid .w{font-family:var(--jp);font-size:11px;color:var(--sub);padding-bottom:2px}
+.cal-grid .d{font-size:clamp(11px,1.6vw,15px);line-height:1;padding:min(1.1dvh,7px) 0;border-radius:999px}
+.cal-grid .sun{color:var(--pink)} .cal-grid .sat{color:var(--blue)}
+.cal-grid .today{background:var(--pink);color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+
+/* ---------- page 2: flip ---------- */
+.flipwrap{display:flex;flex-direction:column;align-items:center;gap:3dvh}
+.flipclock{display:flex;align-items:center;gap:min(1.6vw,14px);--h:min(54dvh,24vw);--w:calc(var(--h)*.74)}
+@media (orientation:portrait){ .flipclock{--h:min(28vw,30dvh)} }
+.colon{display:flex;flex-direction:column;gap:calc(var(--h)*.2);padding:0 calc(var(--h)*.04)}
+.colon i{width:calc(var(--h)*.11);height:calc(var(--h)*.11);border-radius:50%;background:var(--ink);opacity:.8;animation:pulse 2s infinite}
+.colon i:nth-child(2){animation-delay:.15s}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(.7)}}
+.flip{position:relative;width:var(--w);height:var(--h);perspective:calc(var(--h)*4);font-family:var(--digit);
+  font-weight:600;font-size:calc(var(--h)*.8);color:#fff;border-radius:calc(var(--h)*.16);box-shadow:0 calc(var(--h)*.05) 0 rgba(0,0,0,.14)}
+.flip .half{position:absolute;left:0;right:0;height:50%;overflow:hidden;background:var(--c)}
+.flip .half span{display:block;height:var(--h);line-height:var(--h);text-align:center;text-shadow:0 4px 0 rgba(0,0,0,.12)}
+.flip .t,.flip .ft{top:0;border-radius:calc(var(--h)*.16) calc(var(--h)*.16) 0 0}
+.flip .b,.flip .fb{bottom:0;border-radius:0 0 calc(var(--h)*.16) calc(var(--h)*.16);filter:brightness(.94)}
+.flip .b span,.flip .fb span{transform:translateY(-50%)}
+.flip .ft{transform-origin:50% 100%;backface-visibility:hidden;z-index:2}
+.flip .fb{transform-origin:50% 0;transform:rotateX(90deg);backface-visibility:hidden;z-index:2}
+.flip::after{content:"";position:absolute;left:0;right:0;top:50%;height:max(2px,calc(var(--h)*.012));background:rgba(0,0,0,.16);z-index:3}
+.flip.go .ft{animation:ft .28s ease-in forwards}
+.flip.go .fb{animation:fb .28s .28s ease-out forwards}
+@keyframes ft{to{transform:rotateX(-90deg)}}
+@keyframes fb{from{transform:rotateX(90deg)}to{transform:rotateX(0)}}
+.flip-sub{display:flex;align-items:center;gap:14px;font-weight:800;font-size:clamp(15px,2.4vw,22px)}
+.pill{background:var(--card);border-radius:999px;padding:6px 16px;box-shadow:var(--shadow)}
+.sec{font-family:var(--digit);min-width:3.2em;text-align:center}
+
+/* ---------- page 3: pomodoro ---------- */
+#ring{width:min(72dvh,42vw);height:min(72dvh,42vw)}
+@media (orientation:portrait){ #ring{width:min(76vw,44dvh);height:min(76vw,44dvh)} }
+#ring .rtime{font-family:var(--digit);font-weight:700;font-size:44px;text-anchor:middle;fill:var(--ink)}
+#ring .rlabel{font-family:var(--jp);font-weight:800;font-size:13px;text-anchor:middle}
+.pinfo{padding:20px 22px;width:min(42vw,420px);display:flex;flex-direction:column;gap:14px}
+@media (orientation:portrait){ .pinfo{width:min(88vw,420px)} }
+.phase{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:clamp(18px,2.8vw,26px)}
+.phase .dot{width:16px;height:16px;border-radius:50%;background:var(--pink);animation:pulse 1.6s infinite}
+.phase.rest .dot{background:var(--mint)}
+.tomatoes{display:flex;flex-wrap:wrap;gap:8px}
+.tomato{position:relative;width:26px;height:24px;border-radius:50%;border:3px solid var(--red);opacity:.5}
+.tomato::before{content:"";position:absolute;top:-7px;left:50%;width:10px;height:7px;margin-left:-5px;background:var(--mint);border-radius:50% 50% 0 0}
+.tomato.done{background:var(--red);opacity:1}
+.tomato.now{opacity:1;animation:wob 1.4s ease-in-out infinite}
+@keyframes wob{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+.timeline{position:relative;display:flex;height:16px;border-radius:999px;overflow:hidden;background:rgba(122,111,155,.18)}
+.timeline .seg{height:100%}
+.timeline .seg.w{background:var(--pink)} .timeline .seg.r{background:var(--mint)}
+.timeline .seg+.seg{border-left:2px solid var(--card)}
+.tl-wrap{position:relative}
+.tl-now{position:absolute;top:-6px;width:6px;height:28px;margin-left:-3px;border-radius:3px;background:var(--ink);transition:left .5s}
+.tl-legend{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);font-weight:700;margin-top:6px;font-family:var(--digit)}
+.pnote{font-size:14px;color:var(--sub);font-weight:700;line-height:1.6}
+
+/* ---------- HUD ---------- */
+#hud{position:fixed;z-index:5;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:10px;font-weight:800;font-size:14px;pointer-events:none;white-space:nowrap}
+#hud .pill{display:flex;align-items:center;gap:8px;padding:6px 14px}
+#hud .bar{width:90px;height:8px;border-radius:999px;background:rgba(122,111,155,.25);overflow:hidden}
+#hud .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--orange),var(--yellow));width:0}
+#hudRemain{font-family:var(--digit);font-size:16px}
+#dots{position:fixed;z-index:5;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:10px}
+#dots button{width:12px;height:12px;border-radius:50%;background:var(--sub);opacity:.35;transition:.25s}
+#dots button.on{opacity:1;width:30px;border-radius:999px;background:var(--pink)}
+.fab{position:fixed;z-index:6;bottom:calc(10px + env(safe-area-inset-bottom));right:max(14px,env(safe-area-inset-right));display:flex;gap:10px}
+.btn{font-weight:800;border-radius:999px;padding:12px 22px;font-size:16px;background:var(--pink);color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.18);transition:transform .1s}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.btn.ghost{background:var(--card);color:var(--ink)}
+.btn.round{width:46px;height:46px;padding:0;font-size:20px}
+#lockKey{position:fixed;z-index:6;bottom:calc(10px + env(safe-area-inset-bottom));left:max(14px,env(safe-area-inset-left));
+  width:46px;height:46px;border-radius:50%;display:none;align-items:center;justify-content:center;opacity:.35;touch-action:none}
+#lockKey svg{position:absolute;inset:0}
+#lockKey .k{font-size:18px}
+body.locked #lockKey{display:flex}
+body.locked .fab{display:none}
+body:not(.locked) #hud{display:none}
+
+/* ---------- overlays ---------- */
+.ov{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:16px;
+  background:var(--overlay);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.ov.show{display:flex;animation:pop .25s ease-out}
+@keyframes pop{from{opacity:0;transform:scale(1.03)}to{opacity:1;transform:none}}
+.sheet{background:var(--card);border-radius:30px;box-shadow:var(--shadow);padding:22px 24px;width:min(640px,100%);max-height:100%;overflow:auto;-webkit-user-select:none}
+.sheet h2{font-size:22px;font-weight:800;margin-bottom:4px}
+.sheet .lead{color:var(--sub);font-weight:700;font-size:14px;margin-bottom:12px;line-height:1.6}
+.setup-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+@media (max-width:560px){.setup-grid{grid-template-columns:1fr}}
+.dur{font-family:var(--digit);font-weight:700;font-size:44px;line-height:1.1;text-align:center}
+.dur small{font-family:var(--jp);font-size:18px;margin:0 4px 0 2px}
+.until{text-align:center;color:var(--sub);font-weight:800;font-size:14px;margin-bottom:10px}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.chip{border-radius:999px;padding:8px 4px;font-weight:800;font-size:14px;background:rgba(122,111,155,.14);font-family:var(--digit)}
+.chip:active{transform:scale(.95)}
+.chip.on{background:var(--ink);color:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips .chip{padding:8px 12px;font-family:var(--jp)}
+.label{font-size:12px;font-weight:800;color:var(--sub);margin:10px 0 6px;letter-spacing:.05em}
+.go{width:100%;margin-top:14px;font-size:20px;padding:14px}
+.linkish{display:block;margin:10px auto 0;font-size:13px;font-weight:800;color:var(--sub);text-decoration:underline}
+.help li{margin:0 0 8px 1.2em;line-height:1.6;font-size:14px;font-weight:700}
+.help h3{font-size:16px;margin:12px 0 6px}
+.help .tip{background:rgba(255,201,60,.22);border-radius:14px;padding:10px 12px;font-size:13px;font-weight:700;line-height:1.6;margin-top:10px}
+
+#toast{position:fixed;z-index:30;left:50%;top:calc(60px + env(safe-area-inset-top));transform:translate(-50%,-20px);opacity:0;pointer-events:none;
+  transition:.35s;background:var(--ink);color:var(--bg);font-weight:800;padding:10px 20px;border-radius:999px;font-size:15px;white-space:nowrap}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* unlock */
+.ustep{display:none}.ustep.on{display:block}
+.uprog{display:flex;gap:6px;margin-bottom:10px}
+.uprog i{flex:1;height:6px;border-radius:999px;background:rgba(122,111,155,.2)}
+.uprog i.on{background:var(--pink)}
+.tapfield{position:relative;height:min(46dvh,240px);border-radius:20px;background:rgba(122,111,155,.10);overflow:hidden;touch-action:none}
+.tb{position:absolute;width:54px;height:54px;border-radius:50%;font-family:var(--digit);font-weight:700;font-size:24px;color:#fff;
+  box-shadow:inset -5px -6px 0 rgba(0,0,0,.12), 0 4px 0 rgba(0,0,0,.12)}
+.tb.popd{transform:scale(0);transition:transform .2s}
+.shake{animation:shake .35s}
+@keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.code{font-family:var(--digit);font-weight:700;font-size:clamp(20px,4.6vw,30px);letter-spacing:.12em;text-align:center;
+  background:rgba(122,111,155,.12);border-radius:16px;padding:10px;margin:6px 0 10px;word-break:break-all}
+.codein{width:100%;font-family:var(--digit);font-size:22px;letter-spacing:.12em;text-align:center;padding:12px;border-radius:16px;
+  border:3px solid rgba(122,111,155,.3);background:transparent;color:var(--ink);outline:none;-webkit-user-select:text;user-select:text;text-transform:uppercase}
+.codein:focus{border-color:var(--pink)}
+.holdbtn{position:relative;display:block;margin:6px auto 0;width:150px;height:150px;border-radius:50%;background:var(--purple);color:#fff;
+  font-weight:800;font-size:16px;box-shadow:0 6px 0 rgba(0,0,0,.18);touch-action:none;overflow:hidden}
+.holdbtn .fill{position:absolute;left:0;right:0;bottom:0;height:0;background:var(--pink)}
+.holdbtn span{position:relative}
+.urow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}
+.warn{color:var(--pink);font-weight:800;font-size:14px;text-align:center;margin-top:8px;min-height:1.4em}
+
+.done-big{font-size:64px;text-align:center;line-height:1}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.stat{background:rgba(122,111,155,.12);border-radius:16px;padding:10px;text-align:center}
+.stat b{display:block;font-family:var(--digit);font-size:26px}
+.stat span{font-size:12px;color:var(--sub);font-weight:800}
+#refocus .btn{font-size:20px;padding:18px 30px}
+@media (max-height:460px){
+  .sheet{padding:14px 18px;border-radius:24px}
+  .sheet h2{font-size:18px}
+  .sheet .lead{font-size:12px;margin-bottom:8px}
+  .dur{font-size:36px}
+  .go{padding:10px;font-size:18px;margin-top:10px}
+  .label{margin:6px 0 4px}
+  .chips .chip{padding:6px 10px}
+  .tapfield{height:42dvh}
+  .holdbtn{width:120px;height:120px}
+  .urow{margin-top:8px}
+  .urow .btn{padding:9px 18px;font-size:14px}
+  .done-big{font-size:44px}
+}
+@media (orientation:portrait){ #dots{bottom:calc(74px + env(safe-area-inset-bottom))} .page{padding-bottom:calc(110px + env(safe-area-inset-bottom))} }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+
+<main id="pager">
+  <!-- 1: analog clock + calendar -->
+  <section class="page" id="p1">
+    <svg id="analog" viewBox="-100 -100 200 200" aria-label="アナログ時計"></svg>
+    <div class="card cal">
+      <div class="cal-head"><div class="cal-date" id="calDate"></div><div class="cal-year" id="calYear"></div></div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+  </section>
+
+  <!-- 2: flip clock -->
+  <section class="page" id="p2">
+    <div class="flipwrap">
+      <div class="flipclock" id="flipclock"></div>
+      <div class="flip-sub"><span class="pill" id="flipDate"></span><span class="pill sec" id="flipSec"></span></div>
+    </div>
+  </section>
+
+  <!-- 3: pomodoro -->
+  <section class="page" id="p3">
+    <svg id="ring" viewBox="-100 -100 200 200">
+      <circle r="92" fill="var(--card)"/>
+      <circle r="78" fill="none" stroke="rgba(122,111,155,.18)" stroke-width="16"/>
+      <circle id="ringArc" r="78" fill="none" stroke="var(--pink)" stroke-width="16" stroke-linecap="round"
+        transform="rotate(-90)" stroke-dasharray="490.09" stroke-dashoffset="0"/>
+      <g id="ringBall"><circle r="11" fill="var(--yellow)" stroke="#fff" stroke-width="3"/></g>
+      <text class="rlabel" id="ringLabel" y="-30" fill="var(--pink)">しゅうちゅう</text>
+      <text class="rtime" id="ringTime" y="12">25:00</text>
+      <text class="rlabel" id="ringSub" y="42" fill="var(--sub)">スタートで はじまるよ</text>
+    </svg>
+    <div class="card pinfo">
+      <div class="phase" id="phase"><span class="dot"></span><span id="phaseText">じゅんび中</span></div>
+      <div><div class="label" style="margin-top:0">ポモドーロ</div><div class="tomatoes" id="tomatoes"></div></div>
+      <div>
+        <div class="label" style="margin-top:0">タイムライン</div>
+        <div class="tl-wrap"><div class="timeline" id="timeline"></div><div class="tl-now" id="tlNow"></div></div>
+        <div class="tl-legend"><span id="tlStart">--:--</span><span id="tlEnd">--:--</span></div>
+      </div>
+      <div class="pnote" id="pnote">25分しゅうちゅう → 5分きゅうけい をくりかえすよ</div>
+    </div>
+  </section>
+</main>
+
+<div id="hud"><div class="pill">🔒 <span>あと</span><span id="hudRemain">--</span><span class="bar"><i id="hudBar"></i></span><span id="hudUntil" style="color:var(--sub)"></span></div></div>
+<nav id="dots"><button aria-label="アナログ時計"></button><button aria-label="パタパタ時計"></button><button aria-label="ポモドーロ"></button></nav>
+<div class="fab">
+  <button class="btn ghost round" id="helpBtn" aria-label="使い方">?</button>
+  <button class="btn" id="openSetup">▶ 集中スタート</button>
+</div>
+<button id="lockKey" aria-label="緊急解除（長押し）">
+  <svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="20" fill="var(--card)"/><circle id="keyArc" cx="23" cy="23" r="20" fill="none" stroke="var(--pink)" stroke-width="4"
+    stroke-dasharray="125.66" stroke-dashoffset="125.66" transform="rotate(-90 23 23)" stroke-linecap="round"/></svg>
+  <span class="k">🗝️</span>
+</button>
+<div id="toast"></div>
+
+<!-- setup -->
+<div class="ov" id="setup">
+  <div class="sheet">
+    <h2>どれくらい集中する？</h2>
+    <p class="lead">スタートすると、時間がくるまで この画面からは出られません。</p>
+    <div class="setup-grid">
+      <div>
+        <div class="dur" id="durText"></div>
+        <div class="until" id="untilText"></div>
+        <div class="steps">
+          <button class="chip" data-add="-10">−10分</button><button class="chip" data-add="-1">−1分</button>
+          <button class="chip" data-add="1">+1分</button><button class="chip" data-add="10">+10分</button><button class="chip" data-add="60">+1時間</button>
+        </div>
+        <button class="btn go" id="startBtn">🔒 スタート！</button>
+      </div>
+      <div>
+        <div class="label" style="margin-top:0">よく使う時間</div>
+        <div class="chips" id="presets">
+          <button class="chip" data-set="25">25分</button><button class="chip" data-set="50">50分</button>
+          <button class="chip" data-set="60">1時間</button><button class="chip" data-set="90">1時間半</button>
+          <button class="chip" data-set="120">2時間</button><button class="chip" data-set="180">3時間</button>
+        </div>
+        <div class="label">ポモドーロのリズム</div>
+        <div class="chips" id="rhythm">
+          <button class="chip" data-w="25" data-b="5">25分 / 5分</button>
+          <button class="chip" data-w="50" data-b="10">50分 / 10分</button>
+          <button class="chip" data-w="15" data-b="3">15分 / 3分</button>
+        </div>
+        <div class="urow"><button class="btn ghost" id="closeSetup">とじる</button><button class="linkish" id="setupHelp" style="margin:0">本気でロックするには？</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- help -->
+<div class="ov" id="help">
+  <div class="sheet help">
+    <h2>本気でロックするには</h2>
+    <p class="lead">ブラウザのアプリだけでは、ホームボタンやスワイプでの離脱を完全には止められません。スマホ本体の「画面固定」機能と組み合わせると、ほかのアプリを本当に開けなくなります。</p>
+    <h3>📱 iPhone：アクセスガイド</h3>
+    <ol>
+      <li>設定 → アクセシビリティ → アクセスガイド をオン</li>
+      <li>「パスコード設定」で、ふだんと違う長いパスコードを決める（家族に設定してもらうのもアリ）</li>
+      <li>このアプリでスタートしたあと、サイドボタンを3回押して「開始」</li>
+      <li>「オプション → 時間制限」に集中時間を入れれば、時間がきたら自動で解除</li>
+    </ol>
+    <h3>🤖 Android：アプリ固定（画面の固定）</h3>
+    <ol>
+      <li>設定 → セキュリティ → アプリ固定 をオン、「固定を解除する前にPINを要求」もオン</li>
+      <li>このアプリを開いた状態で、最近使ったアプリ → アイコン → 「固定」</li>
+    </ol>
+    <div class="tip">💡 まず「ホーム画面に追加」してから開くと、全画面アプリとして動きます。アプリから離れると「離脱回数」がカウントされて、終わったときに表示されます。<br>🗝️ 緊急のときは、左下のカギを3秒長押し → 3つのチャレンジをクリアで解除できます。</div>
+    <button class="btn go" data-close>わかった</button>
+  </div>
+</div>
+
+<!-- emergency unlock -->
+<div class="ov" id="unlock">
+  <div class="sheet">
+    <div class="uprog"><i></i><i></i><i></i></div>
+    <div class="ustep" data-s="0">
+      <h2>チャレンジ1：バブルを順番にタップ</h2>
+      <p class="lead">1 → 6 の順番に。まちがえると最初からやりなおし。</p>
+      <div class="tapfield" id="tapfield"></div>
+    </div>
+    <div class="ustep" data-s="1">
+      <h2>チャレンジ2：コードを入力</h2>
+      <p class="lead">下のコードを1文字もまちがえずに入力してね。</p>
+      <div class="code" id="code"></div>
+      <input class="codein" id="codeIn" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" inputmode="text">
+    </div>
+    <div class="ustep" data-s="2">
+      <h2>チャレンジ3：20秒 長押し</h2>
+      <p class="lead" id="holdLead">はなすと最初から。そのあいだに、本当に今じゃなきゃダメか考えてみよう。</p>
+      <button class="holdbtn" id="holdBtn"><div class="fill" id="holdFill"></div><span id="holdText">おしつづける</span></button>
+    </div>
+    <div class="warn" id="uwarn"></div>
+    <div class="urow"><button class="btn" id="ucancel" style="background:var(--mint)">やっぱり集中する</button><span class="pnote" id="uleft"></span></div>
+  </div>
+</div>
+
+<!-- finished -->
+<div class="ov" id="done">
+  <div class="sheet" style="width:min(480px,100%);text-align:center">
+    <div class="done-big" id="doneEmoji">🎉</div>
+    <h2 id="doneTitle" style="margin-top:8px">おつかれさま！</h2>
+    <p class="lead" id="doneLead">集中タイム、やりきったね。</p>
+    <div class="stats">
+      <div class="stat"><b id="stMin">0</b><span>集中した分</span></div>
+      <div class="stat"><b id="stPomo">0</b><span>ポモドーロ</span></div>
+      <div class="stat"><b id="stEsc">0</b><span>離脱した回数</span></div>
+    </div>
+    <button class="btn go" id="doneOk" style="margin-top:0">とじる</button>
+  </div>
+</div>
+
+<!-- fullscreen was exited while locked -->
+<div class="ov" id="refocus">
+  <div style="text-align:center">
+    <p style="font-weight:800;font-size:18px;margin-bottom:16px">集中モード中だよ</p>
+    <button class="btn" id="refocusBtn">タップして もどる</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const pad = n => String(n).padStart(2, '0');
+const WD = '日月火水木金土';
+const css = getComputedStyle(document.documentElement);
+const C = k => css.getPropertyValue('--' + k).trim();
+const PALETTE = ['pink','yellow','mint','blue','purple','orange','cyan'].map(C);
+
+/* ================= storage ================= */
+const KEY = 'popfocus.session.v1', PREF = 'popfocus.pref.v1';
+const store = {
+  get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v){ try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+let session = store.get(KEY);               // {start,end,work,brk,escapes,leftAt,ended}
+const pref = Object.assign({ min: 50, work: 25, brk: 5 }, store.get(PREF) || {});
+const save = () => store.set(KEY, session);
+const isLocked = () => !!session && !session.ended && Date.now() < session.end;
+
+/* ================= background: bubbles & fish ================= */
+const cv = $('#bg'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1, bubbles = [], fish = [];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function resize(){
+  DPR = Math.min(2, devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (!bubbles.length) seed();
+  bubbles.forEach(b => { b.x = Math.min(Math.max(b.x, b.r), W - b.r); b.y = Math.min(Math.max(b.y, b.r), H - b.r); });
+}
+function seed(){
+  const m = Math.min(W, H), n = Math.round(Math.max(8, Math.min(14, (W * H) / 38000)));
+  for (let i = 0; i < n; i++){
+    const r = m * (0.05 + Math.random() * 0.08), a = Math.random() * Math.PI * 2, sp = 10 + Math.random() * 14;
+    bubbles.push({ x: r + Math.random() * (W - 2 * r), y: r + Math.random() * (H - 2 * r), r,
+      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, c: PALETTE[i % PALETTE.length], face: i % 4 === 1, wob: 0, ph: Math.random() * 6 });
+  }
+  for (let i = 0; i < 2; i++) fish.push(newFish(i * 0.5));
+}
+function newFish(delay = 0){
+  const dir = Math.random() < .5 ? 1 : -1, s = Math.min(W, H) / 380 * (0.8 + Math.random() * 0.5);
+  return { dir, s, x: dir > 0 ? -80 * s - delay * W : W + 80 * s + delay * W, y0: H * (0.2 + Math.random() * 0.6),
+    sp: 18 + Math.random() * 14, c: PALETTE[Math.floor(Math.random() * PALETTE.length)], ph: Math.random() * 6 };
+}
+function step(dt, t){
+  for (const b of bubbles){
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    if (b.x < b.r){ b.x = b.r; b.vx = Math.abs(b.vx); b.wob = 1; }
+    if (b.x > W - b.r){ b.x = W - b.r; b.vx = -Math.abs(b.vx); b.wob = 1; }
+    if (b.y < b.r){ b.y = b.r; b.vy = Math.abs(b.vy); b.wob = 1; }
+    if (b.y > H - b.r){ b.y = H - b.r; b.vy = -Math.abs(b.vy); b.wob = 1; }
+    b.wob *= Math.pow(0.12, dt);
+  }
+  for (let i = 0; i < bubbles.length; i++) for (let j = i + 1; j < bubbles.length; j++){
+    const a = bubbles[i], b = bubbles[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.r + b.r;
+    if (d > 0 && d < min){
+      const nx = dx / d, ny = dy / d, ov = (min - d) / 2;
+      a.x -= nx * ov; a.y -= ny * ov; b.x += nx * ov; b.y += ny * ov;
+      const ma = a.r * a.r, mb = b.r * b.r, va = a.vx * nx + a.vy * ny, vb = b.vx * nx + b.vy * ny;
+      if (va - vb > 0){
+        const pa = (va * (ma - mb) + 2 * mb * vb) / (ma + mb), pb = (vb * (mb - ma) + 2 * ma * va) / (ma + mb);
+        a.vx += (pa - va) * nx; a.vy += (pa - va) * ny; b.vx += (pb - vb) * nx; b.vy += (pb - vb) * ny;
+        a.wob = b.wob = 1;
+      }
+    }
+  }
+  fish.forEach((f, i) => {
+    f.x += f.dir * f.sp * dt;
+    if ((f.dir > 0 && f.x > W + 100 * f.s) || (f.dir < 0 && f.x < -100 * f.s)) fish[i] = newFish(0.3 + Math.random());
+  });
+}
+function draw(t){
+  ctx.clearRect(0, 0, W, H);
+  for (const b of bubbles){
+    const k = 1 + 0.07 * b.wob * Math.sin(t * 18 + b.ph);
+    ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, 2 - k);
+    ctx.globalAlpha = 0.82; ctx.fillStyle = b.c;
+    ctx.beginPath(); ctx.arc(0, 0, b.r, 0, 7); ctx.fill();
+    ctx.globalAlpha = 0.45; ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.ellipse(-b.r * .38, -b.r * .38, b.r * .22, b.r * .14, -0.7, 0, 7); ctx.fill();
+    if (b.face){
+      ctx.globalAlpha = 0.85; ctx.fillStyle = '#2B2250';
+      const blink = (t + b.ph) % 5 < 0.15 ? 0.15 : 1, e = b.r * .09;
+      ctx.beginPath(); ctx.ellipse(-b.r * .25, -b.r * .02, e, e * blink, 0, 0, 7); ctx.ellipse(b.r * .25, -b.r * .02, e, e * blink, 0, 0, 7); ctx.fill();
+      ctx.lineWidth = Math.max(2, b.r * .06); ctx.strokeStyle = '#2B2250'; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(0, b.r * .12, b.r * .14, 0.2, Math.PI - 0.2); ctx.stroke();
+      ctx.globalAlpha = 0.35; ctx.fillStyle = '#FF4F8B';
+      ctx.beginPath(); ctx.ellipse(-b.r * .45, b.r * .15, b.r * .1, b.r * .06, 0, 0, 7); ctx.ellipse(b.r * .45, b.r * .15, b.r * .1, b.r * .06, 0, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  }
+  for (const f of fish){
+    const y = f.y0 + Math.sin(t * 0.9 + f.ph) * 14 * f.s, wag = Math.sin(t * 7 + f.ph) * 0.45;
+    ctx.save(); ctx.translate(f.x, y); ctx.scale(f.dir * f.s, f.s); ctx.globalAlpha = 0.95;
+    ctx.fillStyle = f.c;
+    ctx.save(); ctx.translate(-24, 0); ctx.rotate(wag);
+    ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(-20, -15); ctx.quadraticCurveTo(-14, 0, -20, 15); ctx.closePath(); ctx.fill(); ctx.restore();
+    ctx.beginPath(); ctx.ellipse(0, 0, 30, 19, 0, 0, 7); ctx.fill();
+    ctx.globalAlpha = 0.35; ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.ellipse(2, -2, 6, 13, 0, 0, 7); ctx.ellipse(-10, -2, 4, 10, 0, 0, 7); ctx.fill();
+    ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(15, -5, 6, 0, 7); ctx.fill();
+    ctx.fillStyle = '#2B2250'; ctx.beginPath(); ctx.arc(17, -5, 3, 0, 7); ctx.fill();
+    ctx.globalAlpha = .4; ctx.fillStyle = '#FF4F8B'; ctx.beginPath(); ctx.ellipse(14, 5, 4, 2.5, 0, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+}
+
+/* ================= analog clock ================= */
+const svgNS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent){ const e = document.createElementNS(svgNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; }
+const A = $('#analog');
+el('circle', { r: 94, fill: 'var(--yellow)' }, A);
+el('circle', { r: 86, fill: 'var(--face)' }, A);
+for (let i = 0; i < 12; i++){
+  const ang = i / 12 * Math.PI * 2, x = Math.sin(ang) * 72, y = -Math.cos(ang) * 72, col = PALETTE[i % PALETTE.length];
+  if (i % 3 === 0){ const t = el('text', { x, y, class: 'num', fill: col }, A); t.textContent = i === 0 ? 12 : i; }
+  else el('circle', { cx: x, cy: y, r: 5, fill: col }, A);
+}
+const eyes = el('g', { class: 'eyes' }, A);
+el('ellipse', { cx: -16, cy: 34, rx: 3.6, ry: 4.6, fill: 'var(--ink)' }, eyes);
+el('ellipse', { cx: 16, cy: 34, rx: 3.6, ry: 4.6, fill: 'var(--ink)' }, eyes);
+el('path', { d: 'M-7 44 Q0 51 7 44', stroke: 'var(--ink)', 'stroke-width': 3, fill: 'none', 'stroke-linecap': 'round' }, A);
+el('ellipse', { cx: -30, cy: 42, rx: 6, ry: 3.5, fill: 'var(--pink)', opacity: .35 }, A);
+el('ellipse', { cx: 30, cy: 42, rx: 6, ry: 3.5, fill: 'var(--pink)', opacity: .35 }, A);
+const hH = el('line', { x1: 0, y1: 8, x2: 0, y2: -42, stroke: 'var(--ink)', 'stroke-width': 9, 'stroke-linecap': 'round' }, A);
+const hM = el('line', { x1: 0, y1: 10, x2: 0, y2: -62, stroke: 'var(--pink)', 'stroke-width': 6, 'stroke-linecap': 'round' }, A);
+const hS = el('g', {}, A);
+el('line', { x1: 0, y1: 14, x2: 0, y2: -66, stroke: 'var(--blue)', 'stroke-width': 2.5, 'stroke-linecap': 'round' }, hS);
+el('circle', { cx: 0, cy: -66, r: 5.5, fill: 'var(--blue)' }, hS);
+el('circle', { r: 7, fill: 'var(--yellow)', stroke: 'var(--ink)', 'stroke-width': 2.5 }, A);
+function drawAnalog(d){
+  const ms = d.getMilliseconds(), s = d.getSeconds() + ms / 1000, m = d.getMinutes() + s / 60, h = (d.getHours() % 12) + m / 60;
+  hH.setAttribute('transform', `rotate(${h * 30})`);
+  hM.setAttribute('transform', `rotate(${m * 6})`);
+  hS.setAttribute('transform', `rotate(${s * 6})`);
+}
+
+/* ================= calendar ================= */
+let calKey = '';
+function drawCal(d){
+  const key = d.toDateString(); if (key === calKey) return; calKey = key;
+  const y = d.getFullYear(), mo = d.getMonth(), today = d.getDate();
+  $('#calDate').textContent = `${mo + 1}月${today}日 (${WD[d.getDay()]})`;
+  $('#calYear').textContent = y;
+  const first = new Date(y, mo, 1).getDay(), days = new Date(y, mo + 1, 0).getDate();
+  let h = [...WD].map((w, i) => `<div class="w ${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</div>`).join('');
+  for (let i = 0; i < first; i++) h += '<div></div>';
+  for (let i = 1; i <= days; i++){
+    const wd = (first + i - 1) % 7;
+    h += `<div class="d ${wd === 0 ? 'sun' : wd === 6 ? 'sat' : ''} ${i === today ? 'today' : ''}">${i}</div>`;
+  }
+  $('#calGrid').innerHTML = h;
+  $('#flipDate').textContent = `${mo + 1}月${today}日 (${WD[d.getDay()]})`;
+}
+
+/* ================= flip clock ================= */
+const FC = $('#flipclock'), flips = [];
+const FLIP_COLORS = ['pink', 'orange', 'blue', 'purple'].map(C);
+for (let i = 0; i < 4; i++){
+  if (i === 2){ const c = document.createElement('div'); c.className = 'colon'; c.innerHTML = '<i></i><i></i>'; FC.appendChild(c); }
+  const f = document.createElement('div'); f.className = 'flip'; f.style.setProperty('--c', FLIP_COLORS[i]);
+  f.innerHTML = '<div class="half t"><span></span></div><div class="half b"><span></span></div><div class="half ft"><span></span></div><div class="half fb"><span></span></div>';
+  FC.appendChild(f);
+  const sp = f.querySelectorAll('span');
+  flips.push({ f, t: sp[0], b: sp[1], ft: sp[2], fb: sp[3], v: null, timer: 0 });
+}
+function setFlip(o, v){
+  if (o.v === v) return;
+  const old = o.v == null ? v : o.v; o.v = v;
+  o.t.textContent = v; o.b.textContent = old; o.ft.textContent = old; o.fb.textContent = v;
+  o.f.classList.remove('go'); void o.f.offsetWidth; o.f.classList.add('go');
+  clearTimeout(o.timer); o.timer = setTimeout(() => { o.b.textContent = v; o.f.classList.remove('go'); }, 600);
+}
+function drawFlip(d){
+  const s = pad(d.getHours()) + pad(d.getMinutes());
+  for (let i = 0; i < 4; i++) setFlip(flips[i], s[i]);
+  $('#flipSec').textContent = pad(d.getSeconds());
+}
+
+/* ================= pomodoro ================= */
+const ARC = 2 * Math.PI * 78;
+function pomo(now){
+  const s = session, Wm = s.work * 60000, Bm = s.brk * 60000, Cy = Wm + Bm;
+  const t = Math.max(0, Math.min(now, s.end) - s.start), idx = Math.floor(t / Cy), r = t - idx * Cy, work = r < Wm;
+  const pStart = s.start + idx * Cy + (work ? 0 : Wm), pEnd = Math.min(pStart + (work ? Wm : Bm), s.end);
+  const doneWork = idx + (work ? 0 : 1);
+  let totalWork = 0; for (let x = s.start; x < s.end; x += Cy) totalWork++;
+  return { work, idx, pStart, pEnd, remain: Math.max(0, pEnd - now), prog: Math.min(1, (now - pStart) / (pEnd - pStart || 1)), doneWork, totalWork, key: idx + (work ? 'w' : 'r') };
+}
+const fmt = ms => { const t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return h ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`; };
+const hm = ts => { const d = new Date(ts); return `${d.getHours()}:${pad(d.getMinutes())}`; };
+let tlBuilt = '', lastPhase = '';
+function drawPomo(now){
+  const arc = $('#ringArc'), ball = $('#ringBall');
+  if (!isLocked()){
+    arc.style.strokeDashoffset = 0; arc.setAttribute('stroke', C('pink'));
+    ball.setAttribute('transform', 'translate(0,-78)');
+    $('#ringLabel').textContent = 'しゅうちゅう'; $('#ringLabel').setAttribute('fill', C('pink'));
+    $('#ringTime').textContent = `${pad(pref.work)}:00`; $('#ringSub').textContent = 'スタートで はじまるよ';
+    $('#phase').className = 'phase'; $('#phaseText').textContent = 'じゅんび中';
+    $('#tomatoes').innerHTML = '<div class="tomato"></div>'.repeat(Math.max(1, Math.ceil(pref.min / (pref.work + pref.brk))));
+    $('#timeline').innerHTML = ''; $('#tlNow').style.display = 'none'; tlBuilt = '';
+    $('#tlStart').textContent = '--:--'; $('#tlEnd').textContent = '--:--';
+    $('#pnote').textContent = `${pref.work}分しゅうちゅう → ${pref.brk}分きゅうけい をくりかえすよ`;
+    return;
+  }
+  const p = pomo(now), col = p.work ? C('pink') : C('mint');
+  arc.setAttribute('stroke', col); arc.style.strokeDashoffset = ARC * p.prog;
+  const ang = p.prog * Math.PI * 2; ball.setAttribute('transform', `translate(${Math.sin(ang) * 78},${-Math.cos(ang) * 78})`);
+  $('#ringLabel').textContent = p.work ? 'しゅうちゅう' : 'きゅうけい'; $('#ringLabel').setAttribute('fill', col);
+  $('#ringTime').textContent = fmt(p.remain);
+  $('#ringSub').textContent = `${hm(p.pEnd)} まで`;
+  $('#phase').className = 'phase' + (p.work ? '' : ' rest');
+  $('#phaseText').textContent = p.work ? `しゅうちゅう ${p.idx + 1}回目` : 'きゅうけい中 ☕';
+  let th = ''; for (let i = 0; i < p.totalWork; i++) th += `<div class="tomato ${i < p.doneWork ? 'done' : i === p.idx && p.work ? 'now' : ''}"></div>`;
+  $('#tomatoes').innerHTML = th;
+  const s = session, tk = s.start + '-' + s.end;
+  if (tlBuilt !== tk){
+    tlBuilt = tk; let h = '', x = s.start, w = true; const tot = s.end - s.start;
+    while (x < s.end){ const len = Math.min((w ? s.work : s.brk) * 60000, s.end - x); h += `<div class="seg ${w ? 'w' : 'r'}" style="width:${len / tot * 100}%"></div>`; x += len; w = !w; }
+    $('#timeline').innerHTML = h; $('#tlStart').textContent = hm(s.start); $('#tlEnd').textContent = hm(s.end);
+  }
+  $('#tlNow').style.display = 'block'; $('#tlNow').style.left = ((now - s.start) / (s.end - s.start) * 100) + '%';
+  $('#pnote').textContent = p.work ? `つぎのきゅうけいまで あと ${Math.ceil(p.remain / 60000)}分` : `${Math.ceil(p.remain / 60000)}分 ゆっくりしよう`;
+  if (lastPhase && lastPhase !== p.key){ chime(p.work); toast(p.work ? '🍅 しゅうちゅう再開！' : '☕ きゅうけいタイム！'); }
+  lastPhase = p.key;
+}
+
+/* ================= HUD ================= */
+function drawHud(now){
+  if (!isLocked()) return;
+  $('#hudRemain').textContent = fmt(session.end - now);
+  $('#hudBar').style.width = ((now - session.start) / (session.end - session.start) * 100) + '%';
+  $('#hudUntil').textContent = `${hm(session.end)} まで`;
+}
+
+/* ================= sound / toast ================= */
+let actx = null;
+function audio(){ try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch {} }
+function chime(up){
+  try { navigator.vibrate && navigator.vibrate([120, 80, 120]); } catch {}
+  if (!actx) return;
+  const notes = up ? [523.25, 659.25, 783.99] : [783.99, 659.25, 523.25];
+  notes.forEach((f, i) => {
+    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * 0.18;
+    o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.65);
+  });
+}
+let toastT = 0;
+function toast(msg, ms = 3500){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
+
+/* ================= wake lock / fullscreen ================= */
+let wl = null;
+async function wake(){ try { if ('wakeLock' in navigator && !wl && document.visibilityState === 'visible'){ wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => wl = null); } } catch {} }
+const fsOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+async function goFull(){
+  try {
+    const de = document.documentElement;
+    if (!document.fullscreenElement && !document.webkitFullscreenElement){
+      if (de.requestFullscreen) await de.requestFullscreen({ navigationUI: 'hide' }); else if (de.webkitRequestFullscreen) de.webkitRequestFullscreen();
+    }
+    if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape').catch(() => {});
+  } catch {}
+}
+function exitFull(){ try { if (document.fullscreenElement) document.exitFullscreen(); } catch {} }
+const onFs = () => { if (isLocked() && fsOK && !document.fullscreenElement && !document.webkitFullscreenElement) show('refocus'); };
+document.addEventListener('fullscreenchange', onFs); document.addEventListener('webkitfullscreenchange', onFs);
+$('#refocusBtn').onclick = () => { hide('refocus'); goFull(); wake(); audio(); };
+
+/* ================= overlays ================= */
+const show = id => $('#' + id).classList.add('show');
+const hide = id => $('#' + id).classList.remove('show');
+$$('[data-close]').forEach(b => b.onclick = () => b.closest('.ov').classList.remove('show'));
+
+/* ================= setup ================= */
+function renderSetup(){
+  const h = Math.floor(pref.min / 60), m = pref.min % 60;
+  $('#durText').innerHTML = (h ? `${h}<small>時間</small>` : '') + (m || !h ? `${m}<small>分</small>` : '');
+  $('#untilText').textContent = `いまから ${hm(Date.now() + pref.min * 60000)} まで`;
+  $$('#presets .chip').forEach(c => c.classList.toggle('on', +c.dataset.set === pref.min));
+  $$('#rhythm .chip').forEach(c => c.classList.toggle('on', +c.dataset.w === pref.work));
+  store.set(PREF, pref);
+}
+$$('[data-add]').forEach(b => b.onclick = () => { pref.min = Math.max(1, Math.min(720, pref.min + +b.dataset.add)); renderSetup(); });
+$$('[data-set]').forEach(b => b.onclick = () => { pref.min = +b.dataset.set; renderSetup(); });
+$$('#rhythm .chip').forEach(b => b.onclick = () => { pref.work = +b.dataset.w; pref.brk = +b.dataset.b; renderSetup(); });
+$('#openSetup').onclick = () => { renderSetup(); show('setup'); };
+$('#closeSetup').onclick = () => hide('setup');
+$('#setupHelp').onclick = () => show('help');
+$('#helpBtn').onclick = () => show('help');
+$('#startBtn').onclick = () => {
+  const now = Date.now();
+  session = { start: now, end: now + pref.min * 60000, work: pref.work, brk: pref.brk, escapes: 0, leftAt: 0, ended: false };
+  save(); hide('setup'); audio(); goFull(); wake(); applyLock();
+  lastPhase = ''; goPage(2);
+  toast(`🔒 集中スタート！ ${hm(session.end)} までがんばろう`);
+};
+
+/* ================= lock state ================= */
+function applyLock(){
+  document.body.classList.toggle('locked', isLocked());
+  if (isLocked()) history.pushState({ lock: 1 }, '');
+}
+addEventListener('popstate', () => { if (isLocked()){ history.pushState({ lock: 1 }, ''); toast('🔒 いまは集中タイムだよ'); } });
+addEventListener('beforeunload', e => { if (isLocked()){ e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden'){ if (isLocked()){ session.leftAt = Date.now(); save(); } }
+  else { wake(); if (actx) actx.resume(); welcomeBack(); }
+});
+function welcomeBack(){
+  if (!session || !session.leftAt) return;
+  const away = Date.now() - session.leftAt; session.leftAt = 0;
+  if (away > 1500 && !session.ended){ session.escapes++; toast(`👀 おかえり！ ${Math.round(away / 1000)}秒 はなれてたよ（${session.escapes}回目）`, 5000); }
+  save();
+}
+function finish(aborted){
+  if (!session) return;
+  const now = Date.now(), end = Math.min(now, session.end), p = pomo(end);
+  session.ended = true; save();
+  document.body.classList.remove('locked'); exitFull(); hide('unlock'); hide('refocus');
+  $('#doneEmoji').textContent = aborted ? '🫧' : '🎉';
+  $('#doneTitle').textContent = aborted ? '緊急解除しました' : 'おつかれさま！';
+  $('#doneLead').textContent = aborted ? `あと ${Math.ceil((session.end - now) / 60000)}分 だったよ。またチャレンジしよう。` : '集中タイム、やりきったね。';
+  $('#stMin').textContent = Math.floor((end - session.start) / 60000);
+  $('#stPomo').textContent = Math.min(p.doneWork, p.totalWork);
+  $('#stEsc').textContent = session.escapes;
+  show('done'); chime(true);
+}
+$('#doneOk').onclick = () => { hide('done'); session = null; save(); };
+
+/* ================= emergency unlock ================= */
+const key = $('#lockKey'), keyArc = $('#keyArc');
+let keyStart = 0, keyRaf = 0;
+function keyLoop(){
+  const p = Math.min(1, (performance.now() - keyStart) / 3000);
+  keyArc.style.strokeDashoffset = 125.66 * (1 - p);
+  if (p >= 1){ keyStop(); openUnlock(); return; }
+  keyRaf = requestAnimationFrame(keyLoop);
+}
+function keyStop(){ cancelAnimationFrame(keyRaf); keyStart = 0; keyArc.style.strokeDashoffset = 125.66; key.style.opacity = ''; }
+key.addEventListener('pointerdown', e => { e.preventDefault(); keyStart = performance.now(); key.style.opacity = 1; keyLoop(); });
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => key.addEventListener(ev, keyStop));
+key.addEventListener('click', () => { if (!$('#unlock').classList.contains('show')) toast('🗝️ 3秒 長押しで緊急解除'); });
+addEventListener('contextmenu', e => e.preventDefault());
+
+let ustep = 0, nextNum = 1, tbs = [], tapRaf = 0, codeStr = '', holdStart = 0, holdRaf = 0;
+const HOLD_MS = 20000;
+function openUnlock(){ show('unlock'); setStep(0); }
+function setStep(n){
+  ustep = n; $('#uwarn').textContent = '';
+  $$('.ustep').forEach(s => s.classList.toggle('on', +s.dataset.s === n));
+  $$('.uprog i').forEach((i, k) => i.classList.toggle('on', k <= n));
+  if (session) $('#uleft').textContent = `のこり ${Math.ceil((session.end - Date.now()) / 60000)}分`;
+  cancelAnimationFrame(tapRaf);
+  if (n === 0) buildTap();
+  if (n === 1){
+    const ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; codeStr = '';
+    for (let i = 0; i < 16; i++) codeStr += ch[Math.floor(Math.random() * ch.length)];
+    $('#code').textContent = codeStr.match(/.{4}/g).join(' ');
+    $('#codeIn').value = '';
+  }
+}
+function buildTap(){
+  const F = $('#tapfield'); F.innerHTML = ''; nextNum = 1;
+  const fw = F.clientWidth || 300, fh = F.clientHeight || 200, nums = [1, 2, 3, 4, 5, 6].sort(() => Math.random() - .5);
+  tbs = nums.map((n, i) => {
+    const b = document.createElement('button'); b.className = 'tb'; b.textContent = n; b.style.background = PALETTE[i % PALETTE.length];
+    const o = { b, n, x: Math.random() * (fw - 54), y: Math.random() * (fh - 54), vx: (Math.random() - .5) * 120, vy: (Math.random() - .5) * 120 };
+    b.addEventListener('pointerdown', e => { e.preventDefault(); tapBubble(o); });
+    F.appendChild(b); return o;
+  });
+  let last = performance.now();
+  const loop = t => {
+    const dt = Math.min(.05, (t - last) / 1000); last = t;
+    const fw2 = F.clientWidth, fh2 = F.clientHeight;
+    for (const o of tbs){
+      o.x += o.vx * dt; o.y += o.vy * dt;
+      if (o.x < 0 || o.x > fw2 - 54){ o.vx *= -1; o.x = Math.max(0, Math.min(fw2 - 54, o.x)); }
+      if (o.y < 0 || o.y > fh2 - 54){ o.vy *= -1; o.y = Math.max(0, Math.min(fh2 - 54, o.y)); }
+      o.b.style.left = o.x + 'px'; o.b.style.top = o.y + 'px';
+    }
+    tapRaf = requestAnimationFrame(loop);
+  };
+  tapRaf = requestAnimationFrame(loop);
+}
+function tapBubble(o){
+  if (o.b.classList.contains('popd')) return;
+  if (o.n === nextNum){
+    o.b.classList.add('popd'); nextNum++;
+    if (nextNum > 6) setTimeout(() => setStep(1), 300);
+  } else {
+    $('#tapfield').classList.remove('shake'); void $('#tapfield').offsetWidth; $('#tapfield').classList.add('shake');
+    $('#uwarn').textContent = 'ざんねん！ 最初からやりなおし';
+    try { navigator.vibrate && navigator.vibrate(200); } catch {}
+    setTimeout(buildTap, 350);
+  }
+}
+$('#codeIn').addEventListener('input', e => {
+  const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (v.length >= 16){
+    if (v === codeStr) setStep(2);
+    else { $('#uwarn').textContent = 'ちがうよ。新しいコードでやりなおし'; setStep(1); }
+  }
+});
+$('#codeIn').addEventListener('paste', e => e.preventDefault());
+const hb = $('#holdBtn');
+function holdLoop(){
+  const el2 = performance.now() - holdStart, p = Math.min(1, el2 / HOLD_MS);
+  $('#holdFill').style.height = (p * 100) + '%';
+  $('#holdText').textContent = `あと ${Math.ceil((HOLD_MS - el2) / 1000)}秒`;
+  if (p >= 1){ holdStart = 0; finish(true); return; }
+  holdRaf = requestAnimationFrame(holdLoop);
+}
+function holdStop(){
+  if (holdStart && performance.now() - holdStart < HOLD_MS) $('#uwarn').textContent = 'はなしちゃった。最初から！';
+  cancelAnimationFrame(holdRaf); holdStart = 0; $('#holdFill').style.height = 0; $('#holdText').textContent = 'おしつづける';
+}
+hb.addEventListener('pointerdown', e => { e.preventDefault(); hb.setPointerCapture && hb.setPointerCapture(e.pointerId); $('#uwarn').textContent = ''; holdStart = performance.now(); holdLoop(); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => hb.addEventListener(ev, holdStop));
+$('#ucancel').onclick = () => { holdStop(); cancelAnimationFrame(tapRaf); hide('unlock'); toast('えらい！ 集中にもどろう 💪'); };
+
+/* ================= pager ================= */
+const pager = $('#pager'), dots = $$('#dots button');
+const goPage = i => pager.scrollTo({ left: i * pager.clientWidth, behavior: 'smooth' });
+dots.forEach((d, i) => d.onclick = () => goPage(i));
+let curPage = -1;
+pager.addEventListener('scroll', () => {
+  const i = Math.round(pager.scrollLeft / pager.clientWidth);
+  if (i !== curPage){ curPage = i; dots.forEach((d, k) => d.classList.toggle('on', k === i)); }
+}, { passive: true });
+dots[0].classList.add('on');
+addEventListener('resize', () => { resize(); pager.scrollLeft = Math.max(0, curPage) * pager.clientWidth; });
+// any tap keeps the screen awake (clock stays visible while charging)
+addEventListener('pointerdown', () => { wake(); }, { passive: true });
+
+/* ================= main loop ================= */
+let last = performance.now(), acc = 0, lastUi = 0;
+function frame(ts){
+  const dt = Math.min(0.1, (ts - last) / 1000); last = ts; acc += dt;
+  const now = new Date();
+  drawAnalog(now);
+  if (acc >= (reduce ? 1 / 10 : 1 / 30)){ step(acc * (reduce ? 0.3 : 1), ts / 1000); draw(ts / 1000); acc = 0; }
+  if (ts - lastUi > 250){
+    lastUi = ts; drawCal(now); drawFlip(now); drawPomo(+now); drawHud(+now);
+    if (session && !session.ended && +now >= session.end) finish(false);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ================= boot ================= */
+resize();
+renderSetup();
+if (session && !session.ended){
+  if (Date.now() >= session.end) finish(false);
+  else { welcomeBack(); applyLock(); if (fsOK) show('refocus'); }
+} else if (session && session.ended){ session = null; save(); }
+if (!session) setTimeout(() => show('setup'), 400);
+requestAnimationFrame(frame);
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
