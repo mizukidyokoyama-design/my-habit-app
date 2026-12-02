@@ -60,8 +60,8 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 .cal-grid .today{background:var(--indigo);color:#fff;font-weight:600}
 
 /* ---------- page 2: retro flip clock ---------- */
-.flipwrap{display:flex;flex-direction:column;align-items:center;gap:3.2dvh}
-.flipbox{--h:min(36dvh,17vw);margin-top:2dvh;position:relative;background:var(--magenta);border-radius:calc(var(--h)*.16);
+.flipwrap{display:flex;flex-direction:column;align-items:center}
+.flipbox{--h:min(40dvh,17vw);margin-top:4dvh;position:relative;background:var(--magenta);border-radius:calc(var(--h)*.16);
   padding:calc(var(--h)*.18) calc(var(--h)*.2) calc(var(--h)*.2)}
 @media (orientation:portrait){ .flipbox{--h:min(22vw,24dvh)} }
 .flipbox .knob{position:absolute;top:calc(var(--h)*-.11);right:22%;width:calc(var(--h)*.42);height:calc(var(--h)*.12);
@@ -93,40 +93,16 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 @keyframes ft{to{transform:rotateX(-90deg)}}
 @keyframes fb{from{transform:rotateX(90deg)}to{transform:rotateX(0)}}
 .sep{width:calc(var(--h)*.02);height:calc(var(--h)*.9);background:#2A2A2A}
-.flip-sub{display:flex;align-items:center;gap:14px;font-weight:500;font-size:clamp(14px,2vw,18px);letter-spacing:.04em}
 .pill{background:var(--card);border-radius:999px;padding:6px 16px}
 
 /* ---------- page 3: pomodoro ---------- */
-#ring{width:min(72dvh,42vw);height:min(72dvh,42vw)}
-@media (orientation:portrait){ #ring{width:min(76vw,44dvh);height:min(76vw,44dvh)} }
+#ring{width:min(80dvh,60vw);height:min(80dvh,60vw)}
+@media (orientation:portrait){ #ring{width:min(86vw,60dvh);height:min(86vw,60dvh)} }
 #ring .rtime{font-family:var(--num);font-weight:300;font-size:44px;text-anchor:middle;fill:var(--ink);letter-spacing:-.02em}
 #ring .rlabel{font-family:var(--jp);font-weight:600;font-size:10px;letter-spacing:.2em;text-anchor:middle}
-.pinfo{padding:20px 22px;width:min(42vw,400px);display:flex;flex-direction:column;gap:16px}
-@media (orientation:portrait){ .pinfo{width:min(88vw,400px)} }
-.phase{display:flex;align-items:center;gap:10px;font-weight:500;font-size:clamp(17px,2.4vw,22px)}
-.phase .dot{width:10px;height:10px;border-radius:50%;background:var(--indigo)}
-.phase.rest .dot{background:var(--blue)}
-.blocks{display:flex;flex-wrap:wrap;gap:6px}
-.blk{width:22px;height:8px;border-radius:2px;border:1.5px solid var(--indigo);opacity:.45}
-.blk.done{background:var(--indigo);opacity:1}
-.blk.now{background:var(--pink);border-color:var(--pink);opacity:1;animation:blinkb 2s ease-in-out infinite}
-@keyframes blinkb{50%{opacity:.4}}
-.timeline{display:flex;height:10px;border-radius:2px;overflow:hidden;background:var(--line)}
-.timeline .seg{height:100%}
-.timeline .seg.w{background:var(--indigo)} .timeline .seg.r{background:var(--blue)}
-.timeline .seg+.seg{border-left:2px solid var(--card)}
-.tl-wrap{position:relative}
-.tl-now{position:absolute;top:-5px;width:2px;height:20px;margin-left:-1px;background:var(--pink);transition:left .5s}
-.tl-legend{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin-top:6px;font-family:var(--num);letter-spacing:.05em}
 .pnote{font-size:13px;color:var(--sub);line-height:1.6}
 
 /* ---------- HUD ---------- */
-#hud{position:fixed;z-index:5;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
-  font-size:13px;pointer-events:none;white-space:nowrap}
-#hud .pill{display:flex;align-items:center;gap:10px;padding:6px 14px}
-#hud .bar{width:90px;height:3px;background:var(--line);overflow:hidden}
-#hud .bar i{display:block;height:100%;background:var(--indigo);width:0}
-#hudRemain{font-family:var(--num);font-weight:600;font-size:15px}
 .ico{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8}
 #dots{position:fixed;z-index:5;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:8px}
 #dots button{width:8px;height:8px;border-radius:50%;background:var(--ink);opacity:.25;transition:.25s}
@@ -142,8 +118,6 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 #lockKey svg.ring{position:absolute;inset:0}
 body.locked #lockKey{display:flex}
 body.locked .fab{display:none}
-body:not(.locked) #hud{display:none}
-
 /* ---------- overlays ---------- */
 .ov{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:16px;
   background:var(--overlay);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
@@ -239,7 +213,6 @@ body:not(.locked) #hud{display:none}
           <div class="drum"><div class="strip" id="drumStrip"></div><div class="ptr"></div></div>
         </div></div>
       </div>
-      <div class="flip-sub"><span class="pill" id="flipDate"></span></div>
     </div>
   </section>
 
@@ -254,23 +227,9 @@ body:not(.locked) #hud{display:none}
       <text class="rtime" id="ringTime" y="14">25:00</text>
       <text class="rlabel" id="ringSub" y="40" fill="var(--sub)">STANDBY</text>
     </svg>
-    <div class="card pinfo">
-      <div class="phase" id="phase"><span class="dot"></span><span id="phaseText">待機中</span></div>
-      <div><div class="label" style="margin-top:0">ポモドーロ</div><div class="blocks" id="blocks"></div></div>
-      <div>
-        <div class="label" style="margin-top:0">タイムライン</div>
-        <div class="tl-wrap"><div class="timeline" id="timeline"></div><div class="tl-now" id="tlNow"></div></div>
-        <div class="tl-legend"><span id="tlStart">--:--</span><span id="tlEnd">--:--</span></div>
-      </div>
-      <div class="pnote" id="pnote"></div>
-    </div>
   </section>
 </main>
 
-<div id="hud"><div class="pill">
-  <svg class="ico" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>
-  <span>残り</span><span id="hudRemain">--</span><span class="bar"><i id="hudBar"></i></span><span id="hudUntil" style="color:var(--sub)"></span>
-</div></div>
 <nav id="dots"><button aria-label="アナログ時計"></button><button aria-label="パタパタ時計"></button><button aria-label="ポモドーロ"></button></nav>
 <div class="fab">
   <button class="btn ghost round" id="helpBtn" aria-label="使い方">?</button>
@@ -501,7 +460,6 @@ function drawCal(d){
     h += `<div class="d ${wd === 0 ? 'sun' : wd === 6 ? 'sat' : ''} ${i === today ? 'today' : ''}">${i}</div>`;
   }
   $('#calGrid').innerHTML = h;
-  $('#flipDate').textContent = `${y}.${pad(mo + 1)}.${pad(today)}  ${WD[d.getDay()]}`;
 }
 
 /* ================= retro flip clock ================= */
@@ -545,18 +503,13 @@ function pomo(now){
 }
 const fmt = ms => { const t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return h ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`; };
 const hm = ts => { const d = new Date(ts); return `${d.getHours()}:${pad(d.getMinutes())}`; };
-let tlBuilt = '', lastPhase = '';
+let lastPhase = '';
 function drawPomo(now){
   const arc = $('#ringArc');
   if (!isLocked()){
     arc.style.strokeDashoffset = 0; arc.setAttribute('stroke', C('indigo'));
     $('#ringLabel').textContent = 'FOCUS'; $('#ringLabel').setAttribute('fill', C('indigo'));
     $('#ringTime').textContent = `${pad(pref.work)}:00`; $('#ringSub').textContent = 'STANDBY';
-    $('#phase').className = 'phase'; $('#phaseText').textContent = '待機中';
-    $('#blocks').innerHTML = '<div class="blk"></div>'.repeat(Math.max(1, Math.ceil(pref.min / (pref.work + pref.brk))));
-    $('#timeline').innerHTML = ''; $('#tlNow').style.display = 'none'; tlBuilt = '';
-    $('#tlStart').textContent = '--:--'; $('#tlEnd').textContent = '--:--';
-    $('#pnote').textContent = `集中 ${pref.work}分 → 休憩 ${pref.brk}分 を繰り返します`;
     return;
   }
   const p = pomo(now), col = p.work ? C('indigo') : C('blue');
@@ -564,28 +517,8 @@ function drawPomo(now){
   $('#ringLabel').textContent = p.work ? 'FOCUS' : 'BREAK'; $('#ringLabel').setAttribute('fill', col);
   $('#ringTime').textContent = fmt(p.remain);
   $('#ringSub').textContent = `UNTIL ${hm(p.pEnd)}`;
-  $('#phase').className = 'phase' + (p.work ? '' : ' rest');
-  $('#phaseText').textContent = p.work ? `集中 ${p.idx + 1} / ${p.totalWork}` : '休憩中';
-  let th = ''; for (let i = 0; i < p.totalWork; i++) th += `<div class="blk ${i < p.doneWork ? 'done' : i === p.idx && p.work ? 'now' : ''}"></div>`;
-  $('#blocks').innerHTML = th;
-  const s = session, tk = s.start + '-' + s.end;
-  if (tlBuilt !== tk){
-    tlBuilt = tk; let h = '', x = s.start, w = true; const tot = s.end - s.start;
-    while (x < s.end){ const len = Math.min((w ? s.work : s.brk) * 60000, s.end - x); h += `<div class="seg ${w ? 'w' : 'r'}" style="width:${len / tot * 100}%"></div>`; x += len; w = !w; }
-    $('#timeline').innerHTML = h; $('#tlStart').textContent = hm(s.start); $('#tlEnd').textContent = hm(s.end);
-  }
-  $('#tlNow').style.display = 'block'; $('#tlNow').style.left = ((now - s.start) / (s.end - s.start) * 100) + '%';
-  $('#pnote').textContent = p.work ? `次の休憩まで ${Math.ceil(p.remain / 60000)}分` : `休憩 残り ${Math.ceil(p.remain / 60000)}分`;
   if (lastPhase && lastPhase !== p.key){ chime(p.work); toast(p.work ? '集中を再開' : '休憩時間です'); }
   lastPhase = p.key;
-}
-
-/* ================= HUD ================= */
-function drawHud(now){
-  if (!isLocked()) return;
-  $('#hudRemain').textContent = fmt(session.end - now);
-  $('#hudBar').style.width = ((now - session.start) / (session.end - session.start) * 100) + '%';
-  $('#hudUntil').textContent = `${hm(session.end)} まで`;
 }
 
 /* ================= sound / toast ================= */
@@ -796,7 +729,7 @@ function frame(ts){
   drawAnalog(now); drawDrum(now);
   if (acc >= (reduce ? 1 / 10 : 1 / 30)){ step(acc * (reduce ? 0.4 : 1)); draw(); acc = 0; }
   if (ts - lastUi > 250){
-    lastUi = ts; drawCal(now); drawFlip(now); drawPomo(+now); drawHud(+now);
+    lastUi = ts; drawCal(now); drawFlip(now); drawPomo(+now);
     if (session && !session.ended && +now >= session.end) finish(false);
   }
   requestAnimationFrame(frame);
