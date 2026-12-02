@@ -223,9 +223,8 @@ body.locked .fab{display:none}
       <circle r="80" fill="none" stroke="var(--line)" stroke-width="6"/>
       <circle id="ringArc" r="80" fill="none" stroke="var(--indigo)" stroke-width="6"
         transform="rotate(-90)" stroke-dasharray="502.65" stroke-dashoffset="0"/>
-      <text class="rlabel" id="ringLabel" y="-28" fill="var(--indigo)">FOCUS</text>
-      <text class="rtime" id="ringTime" y="14">25:00</text>
-      <text class="rlabel" id="ringSub" y="40" fill="var(--sub)">STANDBY</text>
+      <text class="rlabel" id="ringLabel" y="-24" fill="var(--indigo)">FOCUS</text>
+      <text class="rtime" id="ringTime" y="22">25:00</text>
     </svg>
   </section>
 </main>
@@ -509,14 +508,13 @@ function drawPomo(now){
   if (!isLocked()){
     arc.style.strokeDashoffset = 0; arc.setAttribute('stroke', C('indigo'));
     $('#ringLabel').textContent = 'FOCUS'; $('#ringLabel').setAttribute('fill', C('indigo'));
-    $('#ringTime').textContent = `${pad(pref.work)}:00`; $('#ringSub').textContent = 'STANDBY';
+    $('#ringTime').textContent = `${pad(pref.work)}:00`;
     return;
   }
   const p = pomo(now), col = p.work ? C('indigo') : C('blue');
   arc.setAttribute('stroke', col); arc.style.strokeDashoffset = ARC * p.prog;
   $('#ringLabel').textContent = p.work ? 'FOCUS' : 'BREAK'; $('#ringLabel').setAttribute('fill', col);
   $('#ringTime').textContent = fmt(p.remain);
-  $('#ringSub').textContent = `UNTIL ${hm(p.pEnd)}`;
   if (lastPhase && lastPhase !== p.key){ chime(p.work); toast(p.work ? '集中を再開' : '休憩時間です'); }
   lastPhase = p.key;
 }
