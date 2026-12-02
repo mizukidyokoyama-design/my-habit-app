@@ -582,7 +582,9 @@ $('#startBtn').onclick = () => {
   save(); hide('setup'); audio(); wake(); applyLock();
   lastPhase = ''; curPage = 2;
   goFull().finally(() => setTimeout(() => goPage(2), 350));
-  toast(`集中を開始 — ${hm(session.end)} まで`);
+  const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (iOS) toast(`サイドボタンを3回押して アクセスガイドを開始（${pref.min}分）`, 9000);
+  else toast(`集中を開始 — ${hm(session.end)} まで`);
 };
 
 /* ================= lock state ================= */
