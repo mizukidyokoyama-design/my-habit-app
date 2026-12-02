@@ -46,8 +46,8 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 .label{font-size:11px;font-weight:600;color:var(--sub);letter-spacing:.12em;text-transform:uppercase;margin:12px 0 6px}
 
 /* ---------- page 1: analog ---------- */
-#analog{width:min(74dvh,46vw);height:min(74dvh,46vw)}
-@media (orientation:portrait){ #analog{width:min(80vw,46dvh);height:min(80vw,46dvh)} }
+#analog{width:min(74vh,46vw);width:min(74dvh,46vw);height:auto;aspect-ratio:1/1;flex:none}
+@media (orientation:portrait){ #analog{width:min(80vw,46vh);width:min(80vw,46dvh)} }
 .cal{padding:18px 20px 14px;width:min(36vw,320px)}
 @media (orientation:portrait){ .cal{width:min(86vw,360px)} }
 .cal-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
@@ -96,8 +96,8 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 .pill{background:var(--card);border-radius:999px;padding:6px 16px}
 
 /* ---------- page 3: pomodoro ---------- */
-#ring{width:min(80dvh,60vw);height:min(80dvh,60vw)}
-@media (orientation:portrait){ #ring{width:min(86vw,60dvh);height:min(86vw,60dvh)} }
+#ring{width:min(80vh,60vw);width:min(80dvh,60vw);height:auto;aspect-ratio:1/1;flex:none}
+@media (orientation:portrait){ #ring{width:min(86vw,60vh);width:min(86vw,60dvh)} }
 #ring .rtime{font-family:var(--num);font-weight:300;font-size:44px;text-anchor:middle;fill:var(--ink);letter-spacing:-.02em}
 #ring .rlabel{font-family:var(--jp);font-weight:600;font-size:10px;letter-spacing:.2em;text-anchor:middle}
 .pnote{font-size:13px;color:var(--sub);line-height:1.6}
@@ -373,8 +373,10 @@ let W = 0, H = 0, DPR = 1, pucks = [];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function resize(){
   DPR = Math.min(2, devicePixelRatio || 1);
-  W = innerWidth; H = innerHeight;
-  cv.width = W * DPR; cv.height = H * DPR;
+  const r = cv.getBoundingClientRect();
+  W = Math.round(r.width) || innerWidth; H = Math.round(r.height) || innerHeight;
+  if (cv.width === Math.round(W * DPR) && cv.height === Math.round(H * DPR) && pucks.length) return;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (!pucks.length) seed();
   pucks.forEach(b => { b.x = Math.min(Math.max(b.x, b.r), W - b.r); b.y = Math.min(Math.max(b.y, b.r), H - b.r); });
@@ -716,6 +718,9 @@ pager.addEventListener('scroll', () => {
   if (i !== curPage){ curPage = i; dots.forEach((d, k) => d.classList.toggle('on', k === i)); }
 }, { passive: true });
 dots[0].classList.add('on');
+try { new ResizeObserver(() => resize()).observe(cv); } catch {}
+if (window.visualViewport) visualViewport.addEventListener('resize', () => resize());
+addEventListener('orientationchange', () => setTimeout(resize, 300));
 addEventListener('resize', () => { resize(); pager.scrollLeft = Math.max(0, curPage) * pager.clientWidth; });
 addEventListener('pointerdown', () => { wake(); }, { passive: true });
 
