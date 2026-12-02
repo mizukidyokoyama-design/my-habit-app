@@ -25,8 +25,3 @@
 - デフォルトブランチは `main`
 - 変更は作業ブランチで行い、Pull Request 経由で `main` に取り込む
 - コミットメッセージは変更内容がわかるように書く（日本語可）
-
-## 文章を書くとき
-
-- 日本語の文章（説明文、README、ユーザーへの返事など）を書くときは、スキル `.claude/skills/stop-ai-slop-jp` に従い、AIっぽい表現を避ける
-- 出典: https://github.com/iKora128/stop-ai-slop-jp （MIT License, commit e09d327）
