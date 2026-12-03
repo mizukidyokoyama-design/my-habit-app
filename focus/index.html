@@ -296,12 +296,17 @@ body.locked .fab{display:none}
       <li>同じ画面の <b>Face ID はオフ</b>（オンだと顔だけで解除できてしまう）</li>
       <li>このシートを閉じると番号は隠れます。メモはしないでください</li>
     </ol>
-    <h3>iPhone — 毎回</h3>
+    <h3>本気モード — 毎回</h3>
     <ol>
       <li>このアプリで時間を決めて「開始」</li>
-      <li>サイドボタンを3回押す → オプション → 時間制限を同じ時間に → 「開始」</li>
-      <li>時間が来ると自動で解除。緊急時は左下の鍵を3秒長押し → 3ステップでパスコードが表示されます</li>
+      <li>サイドボタンを3回押して「開始」（時間制限の設定は不要）</li>
+      <li>時間が来ると、この画面にパスコードが出ます → サイドボタン3回 → 入力 →「終了」</li>
+      <li>途中で抜けたいときは左下の鍵を3秒長押し → 3ステップでパスコード表示</li>
     </ol>
+    <h3>お手軽モード — ショートカット</h3>
+    <p class="pnote">ショートカットApp から開始すると、iPhoneの集中モードとこのアプリのタイマーが同時に始まり、同時に終わります。開くURL：</p>
+    <div class="code" style="font-size:13px;letter-spacing:0;-webkit-user-select:all;user-select:all" id="appUrl"></div>
+    <p class="pnote">末尾に <b>?min=分数</b> を付けると、開いた瞬間にスタートします（例：?min=50）。</p>
     <h3>Android — アプリ固定</h3>
     <ol>
       <li>設定 → セキュリティ → アプリ固定 をオン、「固定を解除する前にPINを要求」もオン</li>
@@ -596,16 +601,18 @@ $('#openSetup').onclick = () => { renderSetup(); show('setup'); };
 $('#closeSetup').onclick = () => hide('setup');
 $('#setupHelp').onclick = () => show('help');
 $('#helpBtn').onclick = () => show('help');
-$('#startBtn').onclick = () => {
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function startSession(min, viaShortcut){
   const now = Date.now();
-  session = { start: now, end: now + pref.min * 60000, work: pref.work, brk: pref.brk, escapes: 0, leftAt: 0, ended: false };
+  session = { start: now, end: now + min * 60000, work: pref.work, brk: pref.brk, escapes: 0, leftAt: 0, ended: false };
   save(); hide('setup'); audio(); wake(); applyLock();
   lastPhase = ''; curPage = 2;
   goFull().finally(() => setTimeout(() => goPage(2), 350));
-  const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (iOS) toast(`サイドボタンを3回押して アクセスガイドを開始（${pref.min}分）`, 9000);
+  if (viaShortcut) toast(`集中モード ON — ${hm(session.end)} まで`, 5000);
+  else if (isIOS && store.get(GA)) toast('本気モード：サイドボタン3回 →「開始」（時間制限は不要）', 9000);
   else toast(`集中を開始 — ${hm(session.end)} まで`);
-};
+}
+$('#startBtn').onclick = () => startSession(pref.min, false);
 
 /* ================= lock state ================= */
 function applyLock(){
@@ -641,7 +648,7 @@ function finish(aborted){
   $('#stMin').textContent = Math.floor((end - session.start) / 60000);
   $('#stPomo').textContent = Math.min(p.doneWork, p.totalWork);
   $('#stEsc').textContent = session.escapes;
-  showReveal(aborted);
+  showReveal(true);
   show('done'); chime(true);
 }
 function showReveal(on){
@@ -670,6 +677,7 @@ $('#vissue').onclick = () => {
   if (store.get(GA) && !confirm('新しい番号を発行します。設定アプリのアクセスガイドのパスコードも変更してください。')) return;
   store.set(GA, newCode()); renderVault(true);
 };
+$('#appUrl').textContent = location.origin + location.pathname;
 $('#helpBtn').addEventListener('click', () => renderVault(false));
 $('#setupHelp').addEventListener('click', () => renderVault(false));
 
@@ -801,7 +809,12 @@ if (session && !session.ended){
   if (Date.now() >= session.end) finish(false);
   else { welcomeBack(); applyLock(); if (fsOK) show('refocus'); }
 } else if (session && session.ended){ session = null; save(); }
-if (!session) setTimeout(() => show('setup'), 400);
+const qs = new URLSearchParams(location.search), qMin = Math.round(+qs.get('min'));
+if (qs.has('min')) history.replaceState(null, '', location.pathname);
+if (qMin > 0 && qMin <= 720 && !isLocked()){
+  if (+qs.get('w') > 0){ pref.work = Math.round(+qs.get('w')); pref.brk = Math.max(1, Math.round(+qs.get('b')) || 5); }
+  pref.min = qMin; store.set(PREF, pref); startSession(qMin, true);
+} else if (!session) setTimeout(() => show('setup'), 400);
 requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
