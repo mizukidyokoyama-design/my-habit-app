@@ -116,7 +116,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 #lockKey{position:fixed;z-index:6;bottom:calc(10px + env(safe-area-inset-bottom));left:max(14px,env(safe-area-inset-left));
   width:44px;height:44px;border-radius:50%;display:none;align-items:center;justify-content:center;opacity:.35;touch-action:none;color:var(--ink)}
 #lockKey svg.ring{position:absolute;inset:0}
-body.locked #lockKey{display:flex}
+#lockKey{display:flex}
 body.locked .fab{display:none}
 /* ---------- overlays ---------- */
 .ov{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:16px;
@@ -175,6 +175,9 @@ body.locked .fab{display:none}
 .stat{border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
 .stat b{display:block;font-family:var(--num);font-weight:300;font-size:28px}
 .stat span{font-size:11px;color:var(--sub)}
+.vault{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:4px 0 10px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.vault .label{width:100%}
+.vcode{font-family:var(--num);font-weight:500;font-size:30px;letter-spacing:.2em}
 #refocus .btn{font-size:17px;padding:16px 28px}
 @media (max-height:460px){
   .sheet{padding:14px 18px}
@@ -278,21 +281,33 @@ body.locked .fab{display:none}
 <!-- help -->
 <div class="ov" id="help">
   <div class="sheet help">
-    <h2>端末側でロックを強化する</h2>
-    <p class="lead">Webアプリ単体では、ホームボタンやスワイプでの離脱を完全には止められません。端末の画面固定機能と組み合わせると、他のアプリを開けなくなります。</p>
-    <h3>iPhone — アクセスガイド</h3>
+    <h2>本当に離脱できなくする</h2>
+    <p class="lead">iPhoneの「アクセスガイド」でこのアプリに閉じ込めます。解除パスコードは<b>このアプリが作った番号</b>にして、自分では覚えないのがポイントです。番号は緊急解除の3ステップをクリアしたときだけ表示されます。</p>
+    <h3>iPhone — 最初に1回だけ</h3>
+    <div class="vault">
+      <div class="label" style="margin-top:0">アクセスガイド用パスコード</div>
+      <div class="vcode" id="vcode">未発行</div>
+      <button class="btn ghost" id="vissue" style="border:1px solid var(--line)">パスコードを発行</button>
+    </div>
     <ol>
+      <li>上のボタンでパスコードを発行</li>
       <li>設定 → アクセシビリティ → アクセスガイド をオン</li>
-      <li>「パスコード設定」で、普段と違う長いパスコードを設定</li>
-      <li>このアプリで開始後、サイドボタンを3回押して「開始」</li>
-      <li>「オプション → 時間制限」に集中時間を入れると、終了時に自動解除</li>
+      <li>「パスコード設定」→「アクセスガイドのパスコードを設定」に、発行した番号を入力</li>
+      <li>同じ画面の <b>Face ID はオフ</b>（オンだと顔だけで解除できてしまう）</li>
+      <li>このシートを閉じると番号は隠れます。メモはしないでください</li>
+    </ol>
+    <h3>iPhone — 毎回</h3>
+    <ol>
+      <li>このアプリで時間を決めて「開始」</li>
+      <li>サイドボタンを3回押す → オプション → 時間制限を同じ時間に → 「開始」</li>
+      <li>時間が来ると自動で解除。緊急時は左下の鍵を3秒長押し → 3ステップでパスコードが表示されます</li>
     </ol>
     <h3>Android — アプリ固定</h3>
     <ol>
       <li>設定 → セキュリティ → アプリ固定 をオン、「固定を解除する前にPINを要求」もオン</li>
       <li>このアプリを開いた状態で、最近使ったアプリ → アイコン → 「固定」</li>
     </ol>
-    <div class="tip">「ホーム画面に追加」してから開くと全画面で動作します。アプリから離れた回数は記録され、終了時に表示されます。<br>緊急時は左下の鍵を3秒長押し → 3つの手順で解除できます。</div>
+    <div class="tip">「ホーム画面に追加」してから開くと全画面で動作します。<br>万一パスコードが分からなくなっても、iPhoneを強制再起動すればアクセスガイドは終了します（音量上 → 音量下 → サイドボタン長押し）。</div>
     <button class="btn go" data-close>閉じる</button>
   </div>
 </div>
@@ -332,6 +347,11 @@ body.locked .fab{display:none}
       <div class="stat"><b id="stMin">0</b><span>集中した分</span></div>
       <div class="stat"><b id="stPomo">0</b><span>ポモドーロ</span></div>
       <div class="stat"><b id="stEsc">0</b><span>離脱回数</span></div>
+    </div>
+    <div id="reveal" style="display:none;margin-bottom:14px">
+      <div class="label" style="margin-top:0">アクセスガイドのパスコード</div>
+      <div class="vcode" id="revealCode"></div>
+      <p class="pnote">サイドボタンを3回押して入力 →「終了」</p>
     </div>
     <button class="btn go" id="doneOk" style="margin-top:0">閉じる</button>
   </div>
@@ -605,7 +625,13 @@ function welcomeBack(){
   save();
 }
 function finish(aborted){
-  if (!session) return;
+  if (!session || (aborted && !isLocked())){
+    hide('unlock');
+    $('#doneMark').className = 'done-mark ab'; $('#doneTitle').textContent = '緊急解除';
+    $('#doneLead').textContent = 'アクセスガイドを終了するためのパスコードです。';
+    $('.stats').style.display = 'none'; showReveal(true); show('done'); return;
+  }
+  $('.stats').style.display = '';
   const now = Date.now(), end = Math.min(now, session.end), p = pomo(end);
   session.ended = true; save();
   document.body.classList.remove('locked'); exitFull(); hide('unlock'); hide('refocus');
@@ -615,9 +641,37 @@ function finish(aborted){
   $('#stMin').textContent = Math.floor((end - session.start) / 60000);
   $('#stPomo').textContent = Math.min(p.doneWork, p.totalWork);
   $('#stEsc').textContent = session.escapes;
+  showReveal(aborted);
   show('done'); chime(true);
 }
-$('#doneOk').onclick = () => { hide('done'); session = null; save(); };
+function showReveal(on){
+  const code = store.get(GA);
+  $('#reveal').style.display = on && code ? 'block' : 'none';
+  $('#revealCode').textContent = code || '';
+}
+$('#doneOk').onclick = () => { hide('done'); showReveal(false); if (session){ session = null; save(); } };
+/* ---- Guided Access passcode vault ---- */
+const GA = 'popfocus.gapass.v1';
+function newCode(){
+  for (;;){
+    const c = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b % 10).join('');
+    if (/^(\d)\1+$/.test(c) || '0123456789012'.includes(c) || '9876543210987'.includes(c)) continue;
+    return c;
+  }
+}
+function renderVault(revealNow){
+  const has = !!store.get(GA);
+  $('#vcode').textContent = revealNow ? store.get(GA) : has ? '••••••' : '未発行';
+  $('#vissue').textContent = has ? '再発行（設定も変更が必要）' : 'パスコードを発行';
+  $('#vissue').style.display = isLocked() ? 'none' : '';
+}
+$('#vissue').onclick = () => {
+  if (isLocked()) return;
+  if (store.get(GA) && !confirm('新しい番号を発行します。設定アプリのアクセスガイドのパスコードも変更してください。')) return;
+  store.set(GA, newCode()); renderVault(true);
+};
+$('#helpBtn').addEventListener('click', () => renderVault(false));
+$('#setupHelp').addEventListener('click', () => renderVault(false));
 
 /* ================= emergency unlock ================= */
 const key = $('#lockKey'), keyArc = $('#keyArc');
@@ -641,7 +695,7 @@ function setStep(n){
   ustep = n; $('#uwarn').textContent = '';
   $$('.ustep').forEach(s => s.classList.toggle('on', +s.dataset.s === n));
   $$('.uprog i').forEach((i, k) => i.classList.toggle('on', k <= n));
-  if (session) $('#uleft').textContent = `残り ${Math.ceil((session.end - Date.now()) / 60000)}分`;
+  $('#uleft').textContent = isLocked() ? `残り ${Math.ceil((session.end - Date.now()) / 60000)}分` : '';
   cancelAnimationFrame(tapRaf);
   if (n === 0) buildTap();
   if (n === 1){
