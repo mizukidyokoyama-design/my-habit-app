@@ -61,7 +61,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 
 /* ---------- page 2: retro flip clock ---------- */
 .flipwrap{display:flex;flex-direction:column;align-items:center}
-.flipbox{--h:min(40dvh,17vw);margin-top:4dvh;position:relative;background:var(--magenta);border-radius:calc(var(--h)*.16);
+.flipbox{--h:min(34dvh,15vw);margin-top:2dvh;position:relative;background:var(--magenta);border-radius:calc(var(--h)*.16);
   padding:calc(var(--h)*.18) calc(var(--h)*.2) calc(var(--h)*.2)}
 @media (orientation:portrait){ .flipbox{--h:min(22vw,24dvh)} }
 .flipbox .knob{position:absolute;top:calc(var(--h)*-.11);right:22%;width:calc(var(--h)*.42);height:calc(var(--h)*.12);
@@ -500,10 +500,10 @@ for (let i = 0; i < 75; i++){ const s = i % 60; sh += `<div class="tk ${s % 5 ==
 strip.innerHTML = sh;
 function setFlip(o, v){
   if (o.v === v) return;
-  const old = o.v == null ? v : o.v; o.v = v;
+  const old = o.v == null ? v : o.v; o.v = v; clearTimeout(o.timer);
   o.t.textContent = v; o.b.textContent = old; o.ft.textContent = old; o.fb.textContent = v;
   o.f.classList.remove('go'); void o.f.offsetWidth; o.f.classList.add('go');
-  clearTimeout(o.timer); o.timer = setTimeout(() => { o.b.textContent = v; o.f.classList.remove('go'); }, 560);
+  clearTimeout(o.timer); o.timer = setTimeout(() => { o.b.textContent = o.ft.textContent = o.fb.textContent = v; o.f.classList.remove('go'); }, 560);
 }
 function drawFlip(d){ setFlip(flips[0], pad(d.getHours())); setFlip(flips[1], pad(d.getMinutes())); }
 function drawDrum(d){
