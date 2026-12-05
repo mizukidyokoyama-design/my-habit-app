@@ -621,7 +621,17 @@ function applyLock(){
 }
 addEventListener('popstate', () => { if (isLocked()){ history.pushState({ lock: 1 }, ''); toast('集中モード中です'); } });
 addEventListener('beforeunload', e => { if (isLocked()){ e.preventDefault(); e.returnValue = ''; } });
+// keep every open tab on the same session (Shortcuts may open the clock in a second tab)
+function syncFromStore(){
+  const s = store.get(KEY);
+  if (s && !s.ended && Date.now() < s.end){
+    if (!session || session.start !== s.start || session.ended){ session = s; lastPhase = ''; hide('setup'); hide('done'); applyLock(); }
+    else session.escapes = Math.max(session.escapes, s.escapes || 0);
+  } else if (!s && isLocked()){ session = null; document.body.classList.remove('locked'); }
+}
+addEventListener('storage', e => { if (e.key === KEY) syncFromStore(); });
 document.addEventListener('visibilitychange', () => {
+  syncFromStore();
   if (document.visibilityState === 'hidden'){ if (isLocked()){ session.leftAt = Date.now(); save(); } }
   else { wake(); if (actx) actx.resume(); welcomeBack(); }
 });
