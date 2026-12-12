@@ -358,7 +358,10 @@ body.locked .fab{display:none}
       <div class="vcode" id="revealCode"></div>
       <p class="pnote">サイドボタンを3回押して入力 →「終了」</p>
     </div>
-    <button class="btn go" id="doneOk" style="margin-top:0">閉じる</button>
+    <div style="display:flex;gap:8px">
+      <button class="btn go" id="focusOff" style="margin-top:0;flex:2;display:none">集中モードもオフ</button>
+      <button class="btn go ghost" id="doneOk" style="margin-top:0;flex:1;border:1px solid var(--line)">閉じる</button>
+    </div>
   </div>
 </div>
 
@@ -646,7 +649,7 @@ function finish(aborted){
     hide('unlock');
     $('#doneMark').className = 'done-mark ab'; $('#doneTitle').textContent = '緊急解除';
     $('#doneLead').textContent = 'アクセスガイドを終了するためのパスコードです。';
-    $('.stats').style.display = 'none'; showReveal(true); show('done'); return;
+    $('.stats').style.display = 'none'; showReveal(true); showFocusOff(true); show('done'); return;
   }
   $('.stats').style.display = '';
   const now = Date.now(), end = Math.min(now, session.end), p = pomo(end);
@@ -659,8 +662,11 @@ function finish(aborted){
   $('#stPomo').textContent = Math.min(p.doneWork, p.totalWork);
   $('#stEsc').textContent = session.escapes;
   showReveal(true);
+  showFocusOff(aborted);
   show('done'); chime(true);
 }
+function showFocusOff(on){ $('#focusOff').style.display = on ? '' : 'none'; }
+$('#focusOff').onclick = () => { location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('集中終了'); };
 function showReveal(on){
   const code = store.get(GA);
   $('#reveal').style.display = on && code ? 'block' : 'none';
